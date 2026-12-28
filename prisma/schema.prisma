@@ -1,0 +1,319 @@
+// CallCatcher by Denairo
+// Missed-call-to-booking system for plumbers
+// Prisma Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────
+
+enum ConversationState {
+  new_missed_call
+  awaiting_problem_description
+  awaiting_classification
+  awaiting_clarification
+  awaiting_slot_selection
+  booked
+  escalated
+  closed_no_response
+}
+
+enum LeadStatus {
+  active
+  inactive
+  booked
+  do_not_contact
+}
+
+enum CallDirection {
+  inbound
+  outbound
+}
+
+enum CallStatus {
+  initiated
+  ringing
+  in_progress
+  completed
+  failed
+  busy
+  no_answer
+  canceled
+}
+
+enum ServiceType {
+  leak
+  clog
+  water_heater
+  sewer
+  install
+  other
+}
+
+enum Urgency {
+  emergency
+  urgent
+  routine
+}
+
+enum MessageDirection {
+  inbound
+  outbound
+}
+
+enum MessageChannel {
+  sms
+  voice
+  email
+  system
+}
+
+enum BookingOutcome {
+  confirmed
+  failed
+  cancelled
+  no_show
+}
+
+enum AppointmentStatus {
+  scheduled
+  confirmed
+  completed
+  cancelled
+  no_show
+}
+
+enum EscalationReason {
+  low_confidence
+  angry_customer
+  unclear_request
+  after_hours_emergency
+  booking_failed
+  repeated_failure
+  manual
+}
+
+// ─────────────────────────────────────────────
+// Models
+// ─────────────────────────────────────────────
+
+model User {
+  id        String   @id // Supabase Auth UUID
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Stripe Billing Fields
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?   @unique
+  subscriptionStatus   String?
+  subscriptionPriceId  String?
+
+  businesses Business[]
+
+  @@map("users")
+}
+
+model Business {
+  id          String   @id @default(cuid())
+  name        String
+  phoneNumber String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Relations
+  settings      BusinessSettings?
+  leads         Lead[]
+  calls         Call[]
+  conversations Conversation[]
+  appointments  Appointment[]
+
+  @@map("businesses")
+}
+
+model BusinessSettings {
+  id         String  @id @default(cuid())
+  businessId String  @unique
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  timezone                     String  @default("America/New_York")
+  autoResponseEnabled          Boolean @default(true)
+  bookingBufferMinutes         Int     @default(60)
+  emergencyEscalationEnabled   Boolean @default(true)
+  missedCallSmsTemplate        String?
+  replyMode                    String  @default("human")
+
+  // JSON: { monday: { open: true, openTime: "08:00", closeTime: "18:00" }, ... }
+  businessHoursJson Json @default("{\"monday\":{\"open\":true,\"openTime\":\"08:00\",\"closeTime\":\"18:00\"},\"tuesday\":{\"open\":true,\"openTime\":\"08:00\",\"closeTime\":\"18:00\"},\"wednesday\":{\"open\":true,\"openTime\":\"08:00\",\"closeTime\":\"18:00\"},\"thursday\":{\"open\":true,\"openTime\":\"08:00\",\"closeTime\":\"18:00\"},\"friday\":{\"open\":true,\"openTime\":\"08:00\",\"closeTime\":\"18:00\"},\"saturday\":{\"open\":false,\"openTime\":\"08:00\",\"closeTime\":\"18:00\"},\"sunday\":{\"open\":false,\"openTime\":\"08:00\",\"closeTime\":\"18:00\"}}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("business_settings")
+}
+
+model Lead {
+  id          String     @id @default(cuid())
+  businessId  String
+  business    Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  phoneNumber String
+  name        String?
+  status      LeadStatus @default(active)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  calls         Call[]
+  conversations Conversation[]
+  appointments  Appointment[]
+
+  @@map("leads")
+}
+
+model Call {
+  id         String   @id @default(cuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  leadId String
+  lead   Lead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  twilioCallSid String        @unique
+  direction     CallDirection
+  status        CallStatus
+  wasMissed     Boolean       @default(false)
+  voicemailUrl  String?
+  duration      Int?
+
+  createdAt DateTime @default(now())
+
+  @@map("calls")
+}
+
+model Conversation {
+  id         String   @id @default(cuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  leadId String
+  lead   Lead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  state         ConversationState @default(new_missed_call)
+  needsHuman    Boolean           @default(false)
+  lastMessageAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  messages         Message[]
+  bookingAttempts  BookingAttempt[]
+  escalationEvents EscalationEvent[]
+  appointments     Appointment[]
+
+  @@map("conversations")
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  direction        MessageDirection
+  channel          MessageChannel   @default(sms)
+  body             String           @db.Text
+  twilioMessageSid String?
+  idempotencyKey   String?  @unique
+  deliveryStatus   String?
+  providerErrorCode String?
+  sendAttempts     Int      @default(0)
+  lastAttemptAt    DateTime?
+  retryAfter       DateTime?
+  aiTagsJson       Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([twilioMessageSid])
+  @@index([deliveryStatus, retryAfter])
+  @@map("messages")
+}
+
+model BookingAttempt {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  serviceType        ServiceType?
+  urgency            Urgency?
+  confidence         Float?
+  classificationJson Json?
+  offeredSlotsJson   Json?
+  selectedSlotJson   Json?
+  outcome            BookingOutcome?
+  failureReason      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  appointment Appointment?
+
+  @@map("booking_attempts")
+}
+
+model Appointment {
+  id         String   @id @default(cuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  leadId String
+  lead   Lead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  bookingAttemptId String?        @unique
+  bookingAttempt   BookingAttempt? @relation(fields: [bookingAttemptId], references: [id])
+
+  calendarEventId String?
+  startTime       DateTime
+  endTime         DateTime
+  serviceType     ServiceType?
+  notes           String?      @db.Text
+  status          AppointmentStatus @default(scheduled)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("appointments")
+}
+
+model EscalationEvent {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  reason      EscalationReason
+  resolvedAt  DateTime?
+  resolvedBy  String?
+  metadataJson Json?
+
+  createdAt DateTime @default(now())
+
+  @@map("escalation_events")
+}

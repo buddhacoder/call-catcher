@@ -1,0 +1,253 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Base: Pitch Black Foundation */
+    --background: 0 0% 4%; /* ~ #0a0a0a */
+    --foreground: 0 0% 88%; /* ~ #e2e2e2 */
+
+    /* Card: Frosted Glass Modals */
+    --card: 0 0% 12%; /* #1F1F1F */
+    --card-foreground: 0 0% 92%;
+
+    /* Popover */
+    --popover: 0 0% 12%;
+    --popover-foreground: 0 0% 92%;
+
+    /* Primary: Cyan / Plus Jakarta Accent */
+    --primary: 180 100% 50%; /* #00FFFF */
+    --primary-foreground: 180 100% 10%;
+
+    /* Secondary: Violet Accent */
+    --secondary: 258 90% 66%; /* #d0bcff */
+    --secondary-foreground: 258 90% 10%;
+
+    /* Muted */
+    --muted: 0 0% 20%;
+    --muted-foreground: 0 0% 65%;
+
+    /* Accent */
+    --accent: 180 100% 15%;
+    --accent-foreground: 180 100% 90%;
+
+    /* Destructive */
+    --destructive: 0 100% 40%;
+    --destructive-foreground: 0 0% 90%;
+
+    /* Border (Ghost Border Fallback) */
+    --border: 175 14% 28%; /* #3a4a49 */
+    --input: 175 14% 28%;
+    --ring: 180 100% 50%; /* Cyan ring */
+
+    /* Sidebar */
+    --sidebar-background: 0 0% 8%;
+    --sidebar-foreground: 0 0% 90%;
+    --sidebar-primary: 180 100% 50%;
+    --sidebar-primary-foreground: 180 100% 10%;
+    --sidebar-accent: 0 0% 15%;
+    --sidebar-accent-foreground: 0 0% 90%;
+    --sidebar-border: 175 14% 28%;
+    --sidebar-ring: 180 100% 50%;
+  }
+
+  .dark {
+    /* Base: Pitch Black Foundation */
+    --background: 0 0% 4%; /* ~ #0a0a0a */
+    --foreground: 0 0% 88%; /* ~ #e2e2e2 */
+
+    /* Card: Frosted Glass Modals */
+    --card: 0 0% 12%; /* #1F1F1F */
+    --card-foreground: 0 0% 92%;
+
+    /* Popover */
+    --popover: 0 0% 12%;
+    --popover-foreground: 0 0% 92%;
+
+    /* Primary: Cyan / Plus Jakarta Accent */
+    --primary: 180 100% 50%; /* #00FFFF */
+    --primary-foreground: 180 100% 10%;
+
+    /* Secondary: Violet Accent */
+    --secondary: 258 90% 66%; /* #d0bcff */
+    --secondary-foreground: 258 90% 10%;
+
+    /* Muted */
+    --muted: 0 0% 20%;
+    --muted-foreground: 0 0% 65%;
+
+    /* Accent */
+    --accent: 180 100% 15%;
+    --accent-foreground: 180 100% 90%;
+
+    /* Destructive */
+    --destructive: 0 100% 40%;
+    --destructive-foreground: 0 0% 90%;
+
+    /* Border (Ghost Border Fallback) */
+    --border: 175 14% 28%; /* #3a4a49 */
+    --input: 175 14% 28%;
+    --ring: 180 100% 50%; /* Cyan ring */
+
+    /* Sidebar */
+    --sidebar-background: 0 0% 8%;
+    --sidebar-foreground: 0 0% 90%;
+    --sidebar-primary: 180 100% 50%;
+    --sidebar-primary-foreground: 180 100% 10%;
+    --sidebar-accent: 0 0% 15%;
+    --sidebar-accent-foreground: 0 0% 90%;
+    --sidebar-border: 175 14% 28%;
+    --sidebar-ring: 180 100% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings:
+      "rlig" 1,
+      "calt" 1;
+  }
+
+  /* Smooth scrolling */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Focus visible styles */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  /* Typography defaults */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-semibold tracking-tight;
+  }
+}
+
+@layer utilities {
+  /* Scrollbar utilities */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Text balance */
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Animation utilities */
+  .animate-in {
+    animation-fill-mode: both;
+  }
+
+  .animate-out {
+    animation-fill-mode: both;
+  }
+
+  /* 3D Transform utilities */
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+
+  .transform-style-3d {
+    transform-style: preserve-3d;
+  }
+
+  .backface-hidden {
+    backface-visibility: hidden;
+  }
+
+  .rotate-y-180 {
+    transform: rotateY(180deg);
+  }
+
+  /* Gradient animation for animated border cards */
+  @keyframes gradient {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+
+  .animate-gradient {
+    animation: gradient 2s linear infinite;
+  }
+
+  @keyframes spin-slow {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .animate-spin-slow {
+    animation: spin-slow 3s linear infinite;
+  }
+
+  /* Aether Onyx: Glassmorphism & Glow Utilities */
+  .glass-card {
+    background: rgba(31, 31, 31, 0.6);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(0, 255, 255, 0.15);
+  }
+
+  .glow-border {
+    position: relative;
+  }
+  
+  .glow-border::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, hsl(180, 100%, 50%), hsl(258, 90%, 66%));
+    -webkit-mask: 
+      linear-gradient(#fff 0 0) content-box, 
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: 
+      linear-gradient(#fff 0 0) content-box, 
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    opacity: 0.5;
+    transition: opacity 0.3s ease;
+  }
+
+  .glow-border:hover::before {
+    opacity: 1;
+  }
+
+  .cyan-shadow {
+    box-shadow: 0 24px 48px -12px rgba(0, 251, 251, 0.08);
+  }
+}
