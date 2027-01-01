@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    name: Typecheck and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # The repo has no .nvmrc or engines field; 20 matches @types/node.
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # TODO: add `npm run lint` once the repo has an ESLint config. Without one,
+      # `next lint` opens a setup prompt and exits 1.
+
+      - name: Typecheck
+        run: npm run type-check
+
+      # TODO: add `npm test` once the repo has tests. Jest exits 1 when it finds none.
+
+      - name: Build
+        run: npm run build
+        env:
+          # Dummy value: Prisma needs a valid URL at build time but never connects.
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
